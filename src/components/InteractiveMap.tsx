@@ -12,7 +12,21 @@ interface InteractiveMapProps {
   onSearchChange: (q: string) => void;
 }
 
-export const InteractiveMap: React.FC<InteractiveMapProps> = () => {
-  return <GoogleAccessibilityMap />;
+export const InteractiveMap: React.FC<InteractiveMapProps> = ({
+  venues,
+  selectedVenue,
+  onSelectVenue,
+  onDetailClick,
+  onFilterClick,
+  searchQuery,
+  onSearchChange,
+}) => {
+  return (
+    <GoogleAccessibilityMap 
+      venues={venues}
+      selectedVenue={selectedVenue}
+      onSelectVenue={onSelectVenue}
+      onDetailClick={onDetailClick}
+    />
+  );
 };
-
