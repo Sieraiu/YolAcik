@@ -288,10 +288,8 @@ export const GoogleAccessibilityMapContent: React.FC<{
               <Map
                 defaultCenter={ESKISEHIR_CENTER}
                 defaultZoom={13.5}
-                mapId="DEMO_MAP_ID"
                 gestureHandling="greedy"
                 disableDefaultUI={false}
-                internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
                 className="w-full h-full"
                 style={{ width: '100%', height: '100%' }}
               >
