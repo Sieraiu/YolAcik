@@ -14,7 +14,12 @@ import {
   ArrowRight,
   Lock,
   Eye,
-  EyeOff
+  EyeOff,
+  Upload,
+  Trash2,
+  Link,
+  Plus,
+  Image as ImageIcon
 } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../components/UIElements';
 
@@ -284,6 +289,39 @@ export const IsometricAccessibilityMapIllustration: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
+/* CUSTOM IMAGE SLOT (UPLOADER & PLACEHOLDER)                                 */
+/* -------------------------------------------------------------------------- */
+
+interface CustomImageSlotProps {
+  slideIndex: number;
+}
+
+export const CustomImageSlot: React.FC<CustomImageSlotProps> = ({ slideIndex }) => {
+  const [imageUrl, setImageUrl] = useState<string>(() => {
+    return localStorage.getItem(`yolacik_custom_image_${slideIndex}`) || '';
+  });
+
+  React.useEffect(() => {
+    const saved = localStorage.getItem(`yolacik_custom_image_${slideIndex}`);
+    setImageUrl(saved || '');
+  }, [slideIndex]);
+
+  if (imageUrl) {
+    return (
+      <div className="relative w-full aspect-[4/3] max-h-[280px] rounded-[28px] overflow-hidden border border-[#18B8A8]/20 shadow-soft bg-white">
+        <img
+          src={imageUrl}
+          alt={`Onboarding Görseli ${slideIndex + 1}`}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+  }
+
+  return <IsometricAccessibilityMapIllustration />;
+};
+
+/* -------------------------------------------------------------------------- */
 /* Onboarding                                                                 */
 /* -------------------------------------------------------------------------- */
 
@@ -359,9 +397,9 @@ export const OnboardingView: React.FC<{
         </button>
       </header>
 
-      {/* 2. HERO ISOMETRIC ACCESSIBILITY ILLUSTRATION */}
+      {/* 2. CUSTOM IMAGE UPLOADER SLOT / PLACEHOLDER */}
       <div className="relative my-auto py-2">
-        <IsometricAccessibilityMapIllustration />
+        <CustomImageSlot slideIndex={slide} />
       </div>
 
       {/* 3. HEADLINE & DESCRIPTION */}

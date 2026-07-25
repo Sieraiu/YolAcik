@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Component, useState, useEffect, useMemo } from 'react';
 import { 
   APIProvider, 
   Map, 
@@ -63,6 +63,38 @@ const PRE_GEOCODED_CACHE: Record<string, { lat: number; lng: number }> = {
   "Paşa, Koca Müftü Sk. No:12, 26030 Odunpazarı/Eskişehir": { lat: 39.7600, lng: 30.5280 },
   "Hoşnudiye, İstasyon Cd., 26130 Tepebaşı/Eskişehir": { lat: 39.7780, lng: 30.5120 },
 };
+
+// Error Boundary to prevent full app white-screen crash if Google Maps API throws an uncaught error
+interface MapErrorBoundaryProps {
+  fallback: React.ReactNode;
+  children: React.ReactNode;
+}
+
+interface MapErrorBoundaryState {
+  hasError: boolean;
+}
+
+class MapErrorBoundary extends Component<MapErrorBoundaryProps, MapErrorBoundaryState> {
+  constructor(props: MapErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): MapErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: any) {
+    console.warn('[Google Maps Render Exception]', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
 
 export const GoogleAccessibilityMapContent: React.FC<{
   apiKey: string;
@@ -262,16 +294,18 @@ export const GoogleAccessibilityMapContent: React.FC<{
       {/* MAP VIEW CONTAINER */}
       <div className="relative w-full h-full flex-1">
         {apiKey && !mapAuthError ? (
-          <APIProvider apiKey={apiKey}>
-            <Map
-              defaultCenter={ESKISEHIR_CENTER}
-              defaultZoom={13.5}
-              mapId="DEMO_MAP_ID"
-              gestureHandling="greedy"
-              disableDefaultUI={false}
-              internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-              className="w-full h-full"
-            >
+          <MapErrorBoundary fallback={<div className="p-4 text-center text-slate-700 bg-slate-100 rounded-xl">Harita yüklenirken bir hata oluştu. Lütfen Google Cloud Console'da "Maps JavaScript API" ve "Geocoding API" servislerinin etkin olduğundan emin olun.</div>}>
+            <APIProvider apiKey={apiKey}>
+              <Map
+                defaultCenter={ESKISEHIR_CENTER}
+                defaultZoom={13.5}
+                mapId="DEMO_MAP_ID"
+                gestureHandling="greedy"
+                disableDefaultUI={false}
+                internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+                className="w-full h-full"
+                style={{ width: '100%', height: '100%' }}
+              >
               {filteredData.map((record, index) => {
                 if (!record.lat || !record.lng) return null;
                 const trueCount = getTrueCount(record);
@@ -366,6 +400,7 @@ export const GoogleAccessibilityMapContent: React.FC<{
               )}
             </Map>
           </APIProvider>
+        </MapErrorBoundary>
         ) : (
           /* Interactive Map Canvas Fallback when API key is not configured or failed auth */
           <div className="relative w-full h-full bg-[#E5E9EC] overflow-hidden select-none">
@@ -588,7 +623,15 @@ export const GoogleAccessibilityMapContent: React.FC<{
 };
 
 export const GoogleAccessibilityMap: React.FC = () => {
-  const rawKey = (process.env.GOOGLE_MAPS_PLATFORM_KEY as string) || '';
+  const rawKey =
+    (process.env.GOOGLE_MAPS_PLATFORM_KEY as string) ||
+    (process.env.GOOGLE_MAPS_API_KEY as string) ||
+    (process.env.VITE_GOOGLE_MAPS_PLATFORM_KEY as string) ||
+    (process.env.VITE_GOOGLE_MAPS_API_KEY as string) ||
+    ((import.meta as any).env?.VITE_GOOGLE_MAPS_PLATFORM_KEY as string) ||
+    ((import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY as string) ||
+    '';
+
   const cleanKey = rawKey.trim();
   // Valid Google Maps API keys always start with AIzaSy
   const isValidGoogleKey = cleanKey.startsWith('AIzaSy') && cleanKey.length >= 30;
