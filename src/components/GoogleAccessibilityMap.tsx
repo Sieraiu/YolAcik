@@ -168,17 +168,120 @@ export const GoogleAccessibilityMapContent: React.FC<{
     const fetchDataAndGeocode = async () => {
       setLoading(true);
       try {
-        const response = await fetch('/erisilebilirlik_verileri.json');
         let records: AccessibilityRecord[] = [];
-        if (response.ok) {
-          records = await response.json();
-        } else {
-          try {
-            const importedData = await import('../data/erisilebilirlik_verileri.json');
-            records = importedData.default || importedData;
-          } catch (e) {
-            console.warn('Could not import JSON file:', e);
+        
+        // Try to fetch from public folder first
+        try {
+          const response = await fetch('/erisilebilirlik_verileri.json');
+          if (response.ok) {
+            records = await response.json();
+            console.log('Loaded data from public folder:', records.length, 'records');
           }
+        } catch (e) {
+          console.warn('Could not fetch from public folder:', e);
+        }
+
+        // If no records, use hardcoded fallback data
+        if (records.length === 0) {
+          records = [
+            {
+              MekanAdi: "Eskişehir Büyükşehir Belediyesi Haller Gençlik Merkezi",
+              Konum: "Eskibağlar, Yücel Sk. No:8, 26170 Tepebaşı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: false,
+              Asansor: true,
+              Tekkat: false,
+              EngelliTuvaleti: true,
+              BilgilendirmeYazisi: true
+            },
+            {
+              MekanAdi: "Espark Alışveriş Merkezi",
+              Konum: "Eskibağlar, Üniversite Cde. No:21, 26170 Tepebaşı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: true,
+              Asansor: true,
+              Tekkat: false,
+              EngelliTuvaleti: true,
+              BilgilendirmeYazisi: true
+            },
+            {
+              MekanAdi: "Odunpazarı Modern Müze (OMM)",
+              Konum: "Şarkiye, Şarkiye Mah. KuruMüze Sk. No:2, 26030 Odunpazarı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: true,
+              Asansor: true,
+              Tekkat: false,
+              EngelliTuvaleti: true,
+              BilgilendirmeYazisi: true
+            },
+            {
+              MekanAdi: "Kanatlı Alışveriş Merkezi",
+              Konum: "İstiklal, Porsuk Bulvarı No:1, 26010 Odunpazarı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: false,
+              Asansor: true,
+              Tekkat: false,
+              EngelliTuvaleti: true,
+              BilgilendirmeYazisi: false
+            },
+            {
+              MekanAdi: "Porsuk Çayı Cafe & Barlar Sokağı",
+              Konum: "Hoşnudiye, Porsuk Bulvarı, 26130 Tepebaşı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: false,
+              Asansor: false,
+              Tekkat: true,
+              EngelliTuvaleti: false,
+              BilgilendirmeYazisi: false
+            },
+            {
+              MekanAdi: "Sazova Bilim Sanat ve Kültür Parkı",
+              Konum: "Sazova, Ulusal Egemenlik Blv., 26150 Tepebaşı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: false,
+              Asansor: true,
+              Tekkat: true,
+              EngelliTuvaleti: true,
+              BilgilendirmeYazisi: true
+            },
+            {
+              MekanAdi: "Tarihi Odunpazarı Evleri Cafe",
+              Konum: "Paşa, Koca Müftü Sk. No:12, 26030 Odunpazarı/Eskişehir",
+              Kaldirimlar: false,
+              Rampalar: false,
+              KapilarveKoridorlar: false,
+              Merdiven: true,
+              Asansor: false,
+              Tekkat: false,
+              EngelliTuvaleti: false,
+              BilgilendirmeYazisi: false
+            },
+            {
+              MekanAdi: "Eskişehir Tren Garı Restoranı",
+              Konum: "Hoşnudiye, İstasyon Cd., 26130 Tepebaşı/Eskişehir",
+              Kaldirimlar: true,
+              Rampalar: true,
+              KapilarveKoridorlar: true,
+              Merdiven: false,
+              Asansor: false,
+              Tekkat: true,
+              EngelliTuvaleti: true,
+              BilgilendirmeYazisi: true
+            }
+          ];
+          console.log('Using fallback hardcoded data:', records.length, 'records');
         }
 
         const resolvedRecords: AccessibilityRecord[] = [];
@@ -217,6 +320,7 @@ export const GoogleAccessibilityMapContent: React.FC<{
           }
         }
 
+        console.log('Resolved records:', resolvedRecords.length);
         setData(resolvedRecords);
       } catch (error) {
         console.error('Data fetch error:', error);
@@ -412,7 +516,7 @@ export const GoogleAccessibilityMapContent: React.FC<{
               <div className="space-y-2">
                 {filteredData.length > 0 && (
                   <p className="text-xs text-slate-500 bg-white rounded-lg p-2">
-                    {filteredData.length} mekan yüklendi - Harita etkinleştirildiğinde gösterilecektir
+                    ✅ {filteredData.length} mekan yüklendi - Harita etkinleştirildiğinde gösterilecektir
                   </p>
                 )}
               </div>
