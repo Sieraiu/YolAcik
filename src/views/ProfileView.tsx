@@ -27,6 +27,7 @@ interface ProfileViewProps {
   onOpenPreferences: () => void;
   onOpenSettings: () => void;
   onOpenNotifications: () => void;
+  onOpenGoogleForms?: () => void;
   onSelectVenue: (v: Venue) => void;
   onLogout: () => void;
   onOpenOnboarding?: () => void;
@@ -40,6 +41,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenPreferences,
   onOpenSettings,
   onOpenNotifications,
+  onOpenGoogleForms,
   onSelectVenue,
   onLogout,
   onOpenOnboarding,
@@ -49,7 +51,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const mySubmittedVenues = venues.slice(0, 2);
 
   return (
-    <div className="bg-[#FAFAFA] min-h-screen pb-24 max-w-md mx-auto space-y-4">
+    <div className="bg-[#FAFAFA] min-h-screen pb-24 w-full max-w-md mx-auto space-y-4 overflow-x-hidden">
       {/* Top Banner & Avatar Header */}
       <div className="bg-white border-b border-gray-100 p-5 shadow-xs flex flex-col items-center text-center relative">
         <div className="absolute top-4 right-4 flex items-center gap-1">
@@ -131,7 +133,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Accessibility Preferences Quick Card */}
-      <div className="px-4">
+      <div className="px-4 space-y-2">
         <div
           onClick={onOpenPreferences}
           className="p-4 bg-gradient-to-r from-[#0F172A] via-[#0F766E] to-[#059669] text-white rounded-[22px] shadow-soft flex items-center justify-between cursor-pointer hover:opacity-95 transition-opacity"
@@ -152,6 +154,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           <ChevronRight className="w-5 h-5 text-teal-200" />
         </div>
+
+        {onOpenGoogleForms && (
+          <div
+            onClick={onOpenGoogleForms}
+            className="p-3.5 bg-white border border-teal-200 hover:border-teal-400 text-slate-800 rounded-[20px] shadow-xs flex items-center justify-between cursor-pointer transition-all"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-teal-50 text-teal-700 rounded-xl border border-teal-100">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-xs text-slate-900">Google Formlar Yöneticisi</h3>
+                <p className="text-[10px] text-slate-500">Erişilebilirlik anketleri ve bildirim formları oluşturun</p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </div>
+        )}
       </div>
 
       {/* Sub-Tabs: Favorites / Reviews / My Venues */}

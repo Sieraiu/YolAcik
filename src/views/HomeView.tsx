@@ -84,7 +84,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const fullyAccessible = displayVenues.filter((v) => v.accessibilityScore >= 90);
 
   return (
-    <div className="bg-[#FAFAFA] min-h-screen pb-24 max-w-md mx-auto space-y-4">
+    <div className="bg-[#FAFAFA] min-h-screen pb-24 w-full max-w-md mx-auto space-y-4 overflow-x-hidden">
       {/* Top Header */}
       <Header
         currentCity="Eskişehir"
@@ -94,32 +94,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
       />
 
       {/* Personal Preferences Match Banner */}
-      <div className="px-4">
+      <div className="px-3.5">
         <div
           onClick={onOpenPreferences}
-          className="p-3.5 bg-gradient-to-r from-[#0F172A] via-[#0F766E] to-[#059669] text-white rounded-[20px] flex items-center justify-between cursor-pointer shadow-soft hover:opacity-95 transition-all"
+          className="p-3 bg-gradient-to-r from-[#0F172A] via-[#0F766E] to-[#059669] text-white rounded-[20px] flex items-center justify-between cursor-pointer shadow-soft hover:opacity-95 transition-all gap-2 w-full overflow-hidden"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-white/15 backdrop-blur-md text-teal-200 rounded-xl border border-white/20 shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="p-2 bg-white/15 backdrop-blur-md text-teal-200 rounded-xl border border-white/20 shadow-2xs shrink-0">
               <Sparkles className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <p className="text-xs font-black text-white">Kişisel Tercihlerinize Özel Öneriler</p>
-              <p className="text-[10px] text-teal-100 font-medium">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-black text-white truncate">Kişisel Tercihlerinize Özel Öneriler</p>
+              <p className="text-[10px] text-teal-100 font-medium truncate">
                 Min %{preferences.minimumScore} skor & Rampa/Tuvalet kriterleriniz aktif.
               </p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-teal-200" />
+          <ChevronRight className="w-4 h-4 text-teal-200 shrink-0" />
         </div>
       </div>
 
       {/* Quick Categories Bar */}
-      <div className="space-y-1.5">
-        <div className="px-4 flex items-center justify-between">
+      <div className="space-y-1.5 w-full max-w-full overflow-hidden">
+        <div className="px-3.5 flex items-center justify-between">
           <span className="text-xs font-bold text-gray-800">Kategoriler</span>
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 py-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3.5 py-1 w-full max-w-full">
           {categories.map((cat) => (
             <CategoryChip
               key={cat.id}
@@ -133,8 +133,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
 
       {/* Quick Accessibility Filters */}
-      <div className="px-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+      <div className="px-3.5 w-full max-w-full overflow-hidden">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full max-w-full">
           <FilterChip
             label="Tümü"
             active={activeQuickFilter === 'all'}
@@ -171,7 +171,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           actionText="Tümünü Gör"
           onAction={() => onNavigateTab('explore')}
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {(nearbyVenues.length > 0 ? nearbyVenues : displayVenues).slice(0, 2).map((venue) => (
             <VenueCard
               key={venue.id}
@@ -194,7 +194,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           actionText="Tümünü Gör"
           onAction={() => onNavigateTab('explore')}
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {topRatedVenues.slice(0, 2).map((venue) => (
             <VenueCard
               key={venue.id}
@@ -215,7 +215,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           title="Son Doğrulanan Mekânlar"
           subtitle="Saha ekipleri tarafından onaylı yerler"
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {verifiedVenues.slice(0, 2).map((venue) => (
             <VenueCard
               key={venue.id}
@@ -236,7 +236,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           title="Tam Erişilebilir Mekânlar (%90+)"
           subtitle="Tüm 9 fiziki kritere sahip engelsiz noktalar"
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {fullyAccessible.slice(0, 2).map((venue) => (
             <VenueCard
               key={venue.id}

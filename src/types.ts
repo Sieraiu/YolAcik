@@ -42,6 +42,9 @@ export interface Venue {
   phone: string;
   openingHours: string;
   coordinates: { lat: number; lng: number };
+  googleMapsUrl?: string;
+  googlePlaceId?: string;
+  isGoogleMapsMatched?: boolean;
   features: Record<AccessibilityFeatureId, FeatureStatus>;
   featureNotes?: Partial<Record<AccessibilityFeatureId, string>>;
   description: string;
@@ -154,6 +157,7 @@ export type Screen =
   | 'accessibility_preferences' 
   | 'settings' 
   | 'notifications' 
-  | 'favorites';
+  | 'favorites'
+  | 'google_forms';
 
 export type AppSimulatedState = 'normal' | 'loading' | 'empty' | 'error' | 'no_internet';

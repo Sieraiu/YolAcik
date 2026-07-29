@@ -44,44 +44,149 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   placeholder = 'Mekân, kafe veya cadde ara...',
   activeFilterCount = 0,
 }) => {
+  const [isListening, setIsListening] = React.useState(false);
+  const [voiceError, setVoiceError] = React.useState<string | null>(null);
+  const recognitionRef = React.useRef<any>(null);
+
+  const startVoiceSearch = () => {
+    const SpeechRecognitionAPI =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognitionAPI) {
+      setVoiceError('Tarayıcınız sesli aramayı desteklemiyor.');
+      setTimeout(() => setVoiceError(null), 3000);
+      return;
+    }
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'tr-TR';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setVoiceError(null);
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = Array.from(event.results)
+          .map((result: any) => result[0].transcript)
+          .join('');
+        onChange(transcript);
+      };
+
+      recognition.onerror = (event: any) => {
+        setIsListening(false);
+        if (event.error === 'not-allowed') {
+          setVoiceError('Mikrofon erişim izni verilmedi.');
+        } else if (event.error === 'no-speech') {
+          setVoiceError('Ses algılanamadı, lütfen konuşun.');
+        } else {
+          setVoiceError('Sesli arama hatası oluştu.');
+        }
+        setTimeout(() => setVoiceError(null), 3500);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.error(err);
+      setIsListening(false);
+      setVoiceError('Sesli arama başlatılamadı.');
+      setTimeout(() => setVoiceError(null), 3000);
+    }
+  };
+
   return (
-    <div className="flex items-center gap-2 w-full">
-      <div className="relative flex-1 flex items-center">
-        <Search className="w-5 h-5 absolute left-3.5 text-slate-400 pointer-events-none" />
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="touch-target w-full pl-11 pr-10 py-3 rounded-2xl bg-white border border-slate-200 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/15 shadow-soft transition-all"
-        />
-        {value ? (
+    <div className="flex flex-col gap-1.5 w-full">
+      <div className="flex items-center gap-2 w-full">
+        <div className="relative flex-1 flex items-center">
+          <Search className="w-5 h-5 absolute left-3.5 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={isListening ? 'Dinleniyor... Konuşun' : placeholder}
+            className={`touch-target w-full pl-11 pr-20 py-3 rounded-2xl bg-white border text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none shadow-soft transition-all ${
+              isListening
+                ? 'border-red-400 ring-2 ring-red-400/30 placeholder-red-500 font-bold'
+                : 'border-slate-200 focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/15'
+            }`}
+          />
+          <div className="absolute right-3 flex items-center gap-1">
+            {value && (
+              <button
+                onClick={() => onChange('')}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                title="Temizle"
+                type="button"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              onClick={startVoiceSearch}
+              type="button"
+              className={`p-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center ${
+                isListening
+                  ? 'bg-red-500 text-white animate-pulse shadow-md ring-2 ring-red-300'
+                  : 'text-slate-400 hover:text-[#0D9488] hover:bg-slate-100'
+              }`}
+              title={isListening ? 'Aramayı durdur' : 'Sesli arama yap'}
+              aria-label="Sesli Arama"
+            >
+              <Mic className={`w-4 h-4 ${isListening ? 'scale-110' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {onFilterClick && (
           <button
-            onClick={() => onChange('')}
-            className="absolute right-3 text-slate-400 hover:text-slate-600 p-1"
+            onClick={onFilterClick}
+            className="touch-target relative p-3 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-soft flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+            aria-label="Filtrele"
           >
-            <X className="w-4 h-4" />
-          </button>
-        ) : (
-          <button className="absolute right-3 text-slate-400 hover:text-[#0D9488] p-1">
-            <Mic className="w-4 h-4" />
+            <SlidersHorizontal className="w-5 h-5 text-[#0F172A]" />
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1 -right-1 bg-[#0D9488] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-xs">
+                {activeFilterCount}
+              </span>
+            )}
           </button>
         )}
       </div>
 
-      {onFilterClick && (
-        <button
-          onClick={onFilterClick}
-          className="touch-target relative p-3 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-soft flex items-center justify-center transition-all cursor-pointer active:scale-95"
-          aria-label="Filtrele"
-        >
-          <SlidersHorizontal className="w-5 h-5 text-[#0F172A]" />
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-[#0D9488] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-xs">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+      {/* Voice feedback status bar */}
+      {isListening && (
+        <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-1.5 rounded-xl text-xs font-semibold animate-in fade-in duration-200">
+          <span className="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0" />
+          <span className="truncate">Mikrofon açık, dinleniyor... Konuşun (ör: "Rampalı kafe", "Sağlık Pide")</span>
+        </div>
+      )}
+
+      {voiceError && (
+        <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-xl text-xs font-medium animate-in fade-in duration-150">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          <span>{voiceError}</span>
+        </div>
       )}
     </div>
   );
@@ -107,40 +212,40 @@ export const Header: React.FC<HeaderProps> = ({
   unreadNotificationsCount = 3,
 }) => {
   return (
-    <div className="bg-white px-4 py-3 border-b border-slate-100 sticky top-0 z-30 shadow-xs">
-      <div className="max-w-md mx-auto flex items-center justify-between">
+    <div className="bg-white px-3.5 py-2.5 border-b border-slate-100 sticky top-0 z-30 shadow-xs w-full max-w-full overflow-hidden">
+      <div className="max-w-md mx-auto flex items-center justify-between w-full max-w-full gap-2">
         {/* Left: Greeting & City */}
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-black tracking-tight text-[#0F172A]">YOL AÇIK</span>
-            <span className="text-[10px] text-slate-400">• Engelsiz Keşif</span>
+            <span className="text-[11px] font-black tracking-tight text-[#0F172A] shrink-0">YOL AÇIK</span>
+            <span className="text-[10px] text-slate-400 truncate">• Engelsiz Keşif</span>
           </div>
           <button
             onClick={onCityClick}
-            className="flex items-center gap-1 font-black text-sm text-[#0D9488] hover:text-[#0F172A] transition-colors cursor-pointer"
+            className="flex items-center gap-1 font-black text-xs sm:text-sm text-[#0D9488] hover:text-[#0F172A] transition-colors cursor-pointer truncate max-w-full"
           >
-            <MapPin className="w-3.5 h-3.5 text-[#0D9488] fill-[#0D9488]/20" />
-            <span>{currentCity}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 rotate-90" />
+            <MapPin className="w-3.5 h-3.5 text-[#0D9488] fill-[#0D9488]/20 shrink-0" />
+            <span className="truncate">{currentCity}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 rotate-90 shrink-0" />
           </button>
         </div>
 
         {/* Right: Notifications & Profile */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={onNotificationClick}
-            className="relative w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 transition-colors cursor-pointer"
+            className="relative w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 transition-colors cursor-pointer shrink-0"
             aria-label="Bildirimler"
           >
-            <Bell className="w-5 h-5 text-[#0F172A]" />
+            <Bell className="w-4 h-4 text-[#0F172A]" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-[#0D9488] rounded-full ring-2 ring-white" />
+              <span className="absolute top-1 right-1 w-2 h-2 bg-[#0D9488] rounded-full ring-2 ring-white" />
             )}
           </button>
 
           <button
             onClick={onProfileClick}
-            className="w-10 h-10 rounded-full ring-2 ring-[#0F172A]/30 overflow-hidden cursor-pointer active:scale-95 transition-transform"
+            className="w-9 h-9 rounded-full ring-2 ring-[#0F172A]/30 overflow-hidden cursor-pointer active:scale-95 transition-transform shrink-0"
             aria-label="Profilim"
           >
             <img
@@ -184,7 +289,7 @@ export const BottomNavigation: React.FC<BottomNavProps> = ({
 
   return (
     <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur-md border-t border-x border-slate-200/80 rounded-t-2xl shadow-xl pb-safe">
-      <div className="relative px-2 py-1 flex items-center justify-between">
+      <div className="relative px-1 py-1 flex items-center justify-between w-full max-w-full">
         {tabsLeft.map((tab) => {
           const Icon = tab.icon;
           const isActive = currentScreen === tab.id;
@@ -192,26 +297,26 @@ export const BottomNavigation: React.FC<BottomNavProps> = ({
             <button
               key={tab.id}
               onClick={() => onNavigate(tab.id)}
-              className={`flex-1 min-w-0 flex flex-col items-center justify-center py-1 transition-colors cursor-pointer ${
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center py-1 px-0.5 transition-colors cursor-pointer ${
                 isActive ? 'text-[#12B886] font-black' : 'text-slate-400 hover:text-slate-700'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] text-[#12B886]' : 'stroke-2'}`} />
-              <span className="text-[10px] mt-0.5 truncate">{tab.label}</span>
+              <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.5] text-[#12B886]' : 'stroke-2'}`} />
+              <span className="text-[9px] mt-0.5 truncate max-w-full leading-none">{tab.label}</span>
             </button>
           );
         })}
 
         {/* Center Floating Action Button: Mekân Ekle */}
-        <div className="relative -top-3.5 flex flex-col items-center px-1 shrink-0">
+        <div className="relative -top-3.5 flex flex-col items-center px-0.5 shrink-0 z-10">
           <button
             onClick={onAddVenueClick}
-            className="w-12 h-12 rounded-full bg-gradient-to-r from-[#0D1B2A] to-[#12B886] active:scale-95 text-white shadow-md flex items-center justify-center transition-all cursor-pointer ring-4 ring-white"
+            className="w-11 h-11 rounded-full aspect-square bg-gradient-to-r from-[#0D1B2A] to-[#12B886] active:scale-95 text-white shadow-lg flex items-center justify-center transition-all cursor-pointer ring-4 ring-white shrink-0"
             aria-label="Mekân Ekle"
           >
-            <Plus className="w-6 h-6 stroke-[2.5]" />
+            <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
-          <span className="text-[10px] font-extrabold text-[#0D1B2A] mt-0.5 whitespace-nowrap">Mekân Ekle</span>
+          <span className="text-[9px] font-extrabold text-[#0D1B2A] mt-0.5 whitespace-nowrap">Mekân Ekle</span>
         </div>
 
         {tabsRight.map((tab) => {
@@ -221,12 +326,12 @@ export const BottomNavigation: React.FC<BottomNavProps> = ({
             <button
               key={tab.id}
               onClick={() => onNavigate(tab.id)}
-              className={`flex-1 min-w-0 flex flex-col items-center justify-center py-1 transition-colors cursor-pointer ${
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center py-1 px-0.5 transition-colors cursor-pointer ${
                 isActive ? 'text-[#12B886] font-black' : 'text-slate-400 hover:text-slate-700'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] text-[#12B886]' : 'stroke-2'}`} />
-              <span className="text-[10px] mt-0.5 truncate">{tab.label}</span>
+              <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.5] text-[#12B886]' : 'stroke-2'}`} />
+              <span className="text-[9px] mt-0.5 truncate max-w-full leading-none">{tab.label}</span>
             </button>
           );
         })}
@@ -457,14 +562,14 @@ export const PageStateBar: React.FC<{
   onChangeState: (st: AppSimulatedState) => void;
 }> = ({ currentState, onChangeState }) => {
   return (
-    <div className="bg-slate-900 text-white px-3 py-1.5 text-[11px] flex items-center justify-between overflow-x-auto no-scrollbar gap-2 z-50">
-      <span className="font-bold text-amber-400 whitespace-nowrap">🛠 Test Durumu:</span>
-      <div className="flex items-center gap-1.5">
+    <div className="bg-slate-900 text-white px-3 py-1.5 text-[11px] flex items-center justify-between overflow-x-auto no-scrollbar gap-1.5 z-50 border-b border-slate-800 w-full max-w-md">
+      <span className="font-bold text-amber-400 whitespace-nowrap text-[10px] shrink-0">🛠 Test Durumu:</span>
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
         {(['normal', 'loading', 'empty', 'error', 'no_internet'] as AppSimulatedState[]).map((st) => (
           <button
             key={st}
             onClick={() => onChangeState(st)}
-            className={`px-2 py-0.5 rounded-md font-semibold transition-colors uppercase text-[10px] cursor-pointer ${
+            className={`px-1.5 py-0.5 rounded font-extrabold transition-colors uppercase text-[9px] cursor-pointer whitespace-nowrap ${
               currentState === st ? 'bg-[#009688] text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             }`}
           >

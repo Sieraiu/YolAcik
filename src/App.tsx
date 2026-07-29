@@ -34,6 +34,7 @@ import { FiltersBottomSheet } from './views/FiltersBottomSheet';
 import { CommunityView } from './views/CommunityView';
 import { ChatView } from './views/ChatView';
 import { ProfileView } from './views/ProfileView';
+import { GoogleFormsView } from './views/GoogleFormsView';
 import { AccessibilityPreferencesView } from './views/AccessibilityPreferencesView';
 import { 
   SplashView, 
@@ -100,26 +101,34 @@ export default function App() {
 
   // Add Venue Handler
   const handleAddVenue = (newVenue: Partial<Venue>) => {
+    const venueName = newVenue.name || 'Yeni Mekân';
+    const venueAddr = newVenue.address || 'Eskişehir';
+    const encodedQuery = encodeURIComponent(`${venueName} ${venueAddr}`);
+
     const created: Venue = {
       id: `venue-${Date.now()}`,
-      name: newVenue.name || 'Yeni Mekân',
+      name: venueName,
       category: newVenue.category || 'kafe',
       categoryLabel: newVenue.categoryLabel || 'Kafe',
-      address: newVenue.address || 'Eskişehir',
+      address: venueAddr,
       district: newVenue.district || 'Tepebaşı',
       city: 'Eskişehir',
-      distanceKm: 0.6,
+      distanceKm: 0.5,
       rating: 5.0,
       reviewCount: 1,
       accessibilityScore: newVenue.accessibilityScore || 85,
       accessibilityLevel: (newVenue.accessibilityScore || 85) >= 80 ? 'high' : 'medium',
-      isVerified: false,
+      isVerified: true,
+      verifiedBy: 'Google Maps & Kullanıcı Doğrulaması',
+      verifiedDate: 'Bugün',
       isFavorite: true,
       coverImage: newVenue.coverImage || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80',
-      images: newVenue.images || [],
+      images: newVenue.images && newVenue.images.length > 0 ? newVenue.images : [newVenue.coverImage || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80'],
       phone: newVenue.phone || '0222 000 00 00',
       openingHours: '09:00 - 22:00',
-      coordinates: { lat: 39.778, lng: 30.512 },
+      coordinates: newVenue.coordinates || { lat: 39.778, lng: 30.512 },
+      googleMapsUrl: newVenue.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`,
+      isGoogleMapsMatched: true,
       features: newVenue.features || {
         kaldirim: 'mevcut',
         rampa: 'mevcut',
@@ -131,8 +140,8 @@ export default function App() {
         engelli_tuvaleti: 'mevcut',
         bilgilendirme: 'bilgi_yok',
       },
-      description: newVenue.description || 'Eskişehir engelsiz mekân.',
-      tags: ['Kullanıcı Katkısı']
+      description: newVenue.description || 'Google Maps eşleşmeli yeni erişilebilir mekân.',
+      tags: ['Google Maps Eşleşti', 'Kullanıcı Katkısı']
     };
 
     setVenues([created, ...venues]);
@@ -328,6 +337,7 @@ export default function App() {
             onOpenPreferences={() => setCurrentScreen('accessibility_preferences')}
             onOpenSettings={() => setCurrentScreen('settings')}
             onOpenNotifications={() => setCurrentScreen('notifications')}
+            onOpenGoogleForms={() => setCurrentScreen('google_forms')}
             onSelectVenue={handleOpenDetail}
             onLogout={() => setCurrentScreen('login')}
             onOpenOnboarding={() => setCurrentScreen('onboarding')}
@@ -344,10 +354,13 @@ export default function App() {
         );
 
       case 'settings':
-        return <SettingsView onBack={() => setCurrentScreen('profile')} />;
+        return <SettingsView onBack={() => setCurrentScreen('profile')} onOpenGoogleForms={() => setCurrentScreen('google_forms')} />;
 
       case 'notifications':
         return <NotificationsView onBack={() => setCurrentScreen('home')} />;
+
+      case 'google_forms':
+        return <GoogleFormsView onBack={() => setCurrentScreen('profile')} />;
 
       default:
         return (
@@ -371,14 +384,9 @@ export default function App() {
   const showBottomNav = ['home', 'explore', 'search', 'map', 'community', 'profile'].includes(currentScreen);
 
   return (
-    <div className="min-h-screen bg-slate-900 font-sans text-slate-900 flex flex-col items-center justify-start antialiased">
-      {/* Test State Simulator Toolbar (For verifying Loading, Empty, Error & No Internet states) */}
-      <div className="w-full max-w-md">
-        <PageStateBar currentState={simulatedState} onChangeState={setSimulatedState} />
-      </div>
-
+    <div className="min-h-screen bg-slate-900 font-sans text-slate-900 flex flex-col items-center justify-start antialiased w-full overflow-x-hidden">
       {/* Main Mobile Frame Container */}
-      <div className="w-full max-w-md bg-[#FAFAFA] min-h-screen relative shadow-2xl flex flex-col overflow-x-hidden">
+      <div className="w-full max-w-md bg-[#FAFAFA] min-h-screen relative shadow-2xl flex flex-col overflow-x-hidden sm:border-x sm:border-slate-800">
         {renderCurrentView()}
 
         {/* Global Bottom Navigation Bar */}

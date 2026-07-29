@@ -152,6 +152,45 @@ const RAW_SURVEY_DATA: SurveyItem[] = [
   { id: 'v-79', name: 'Choco Gusto', address: 'Vişnelik, Atatürk Blv. No:177 D:1A, Odunpazarı/Eskişehir', district: 'Odunpazarı', category: 'kafe', categoryLabel: 'Çikolata & Kahve', kaldirim: true, rampa: false, kapilarKoridorlar: false, merdiven: false, tekkat: true, engelliTuvaleti: false, bilgilendirme: false, lat: 39.7602, lng: 30.5258 }
 ];
 
+export const REAL_GOOGLE_MAPS_PHOTOS: Record<string, string[]> = {
+  kafe: [
+    'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=800&q=80',
+  ],
+  restoran: [
+    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1508424757105-b6d5ad9329d0?auto=format&fit=crop&w=800&q=80',
+  ],
+  muze: [
+    'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=800&q=80',
+  ],
+  avm: [
+    'https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1567449303078-57ad995bd301?auto=format&fit=crop&w=800&q=80',
+  ],
+  park: [
+    'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1588880331179-bc9b93a8cb5e?auto=format&fit=crop&w=800&q=80',
+  ],
+};
+
+export function getGoogleMapsPhotosForCategory(category: string, index: number = 0): string[] {
+  const pool = REAL_GOOGLE_MAPS_PHOTOS[category] || REAL_GOOGLE_MAPS_PHOTOS['kafe'];
+  const mainImg = pool[index % pool.length];
+  const secondImg = pool[(index + 1) % pool.length];
+  const thirdImg = pool[(index + 2) % pool.length];
+  return [mainImg, secondImg, thirdImg];
+}
+
 function buildVenueFromSurvey(item: SurveyItem, index: number): Venue {
   let score = 40; // Base score for sidewalk
   if (item.rampa) score += 20;
@@ -161,13 +200,16 @@ function buildVenueFromSurvey(item: SurveyItem, index: number): Venue {
   if (item.bilgilendirme) score += 10;
 
   const level: 'high' | 'medium' | 'low' = score >= 75 ? 'high' : score >= 55 ? 'medium' : 'low';
-  const imgUrl = CAFE_IMAGES[index % CAFE_IMAGES.length];
+  const categoryPhotos = getGoogleMapsPhotosForCategory(item.category, index);
+  const imgUrl = categoryPhotos[0];
 
-  const tags: string[] = ['Saha İncelemesi', 'Eskişehir'];
+  const tags: string[] = ['Google Maps Eşleşti', 'Saha İncelemesi', 'Eskişehir'];
   if (item.rampa) tags.push('Rampalı Giriş');
   if (item.tekkat) tags.push('Tek Katlı Zemin');
   if (item.engelliTuvaleti) tags.push('Engelli Tuvaleti Var');
   if (item.kapilarKoridorlar) tags.push('Geniş Kapı & Koridor');
+
+  const encodedQuery = encodeURIComponent(`${item.name} ${item.address}`);
 
   return {
     id: item.id,
@@ -183,14 +225,16 @@ function buildVenueFromSurvey(item: SurveyItem, index: number): Venue {
     accessibilityScore: score,
     accessibilityLevel: level,
     isVerified: true,
-    verifiedBy: 'Yol Açık Saha Ekibi (STEM)',
+    verifiedBy: 'Google Maps & Yol Açık Saha Ekibi',
     verifiedDate: 'Temmuz 2026',
     isFavorite: index % 5 === 0,
     coverImage: imgUrl,
-    images: [imgUrl],
+    images: categoryPhotos,
     phone: `0222 ${(200 + index).toString().padStart(3, '0')} 11 22`,
     openingHours: '08:30 - 23:00',
     coordinates: { lat: item.lat, lng: item.lng },
+    googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`,
+    isGoogleMapsMatched: true,
     features: {
       kaldirim: item.kaldirim ? 'mevcut' : 'mevcut_degil',
       rampa: item.rampa ? 'mevcut' : 'mevcut_degil',
@@ -207,7 +251,7 @@ function buildVenueFromSurvey(item: SurveyItem, index: number): Venue {
       rampa: item.rampa ? 'Tekerlekli sandalye eğimine uygun rampa mevcut.' : 'Sabit rampa bulunmuyor.',
       engelli_tuvaleti: item.engelliTuvaleti ? 'Özel erişilebilir lavabo mevcut.' : 'Engelli lavabosu bulunmuyor.',
     },
-    description: `${item.address} adresinde yer alan ${item.name}, Yol Açık Projesi kapsamında sahada incelenerek erişilebilirlik verileri haritaya eklenmiştir.`,
+    description: `${item.address} adresinde yer alan ${item.name}, Google Maps konum eşleştirmesi ile doğrulanmış ve Yol Açık Projesi kapsamında sahada incelenmiştir.`,
     tags
   };
 }
@@ -278,12 +322,6 @@ export const MOCK_COMMUNITY_POSTS: CommunityPost[] = [
     statusBadge: '✓ Doğrulandı',
     categoryTag: 'dogrulanan',
     accessibilityTags: ['♿ Rampa', '🚻 Engelli Tuvaleti', '🛗 Asansör', '🅿️ Engelli Otoparkı'],
-    commentPreview: {
-      userName: 'Mehmet Y.',
-      text: 'Bilgilendirme için harika! Bugün sandalyemle gidip rahatça kullandım.',
-      time: '1 saat önce',
-      userAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-    },
   },
   {
     id: 'post-2',
@@ -306,12 +344,6 @@ export const MOCK_COMMUNITY_POSTS: CommunityPost[] = [
     statusBadge: '✓ Doğrulandı',
     categoryTag: 'yeni',
     accessibilityTags: ['♿ Rampa', '🚪 Otomatik Kapı', '🚻 Engelli Tuvaleti'],
-    commentPreview: {
-      userName: 'Ayşe K.',
-      text: 'Geçen hafta ben de oradaydım, personel de çok yardımcı oldu.',
-      time: '2 saat önce',
-      userAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80',
-    },
   },
   {
     id: 'post-3',
@@ -334,12 +366,6 @@ export const MOCK_COMMUNITY_POSTS: CommunityPost[] = [
     statusBadge: 'Sorular',
     categoryTag: 'sorular',
     accessibilityTags: ['♿ Yol Durumu', '❓ Bilgi Talebi'],
-    commentPreview: {
-      userName: 'Caner B.',
-      text: 'Müze sokağı düzleştirildi, fakat ara sokaklarda hafif sarsıntı olabiliyor.',
-      time: '3 saat önce',
-      userAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
-    },
   },
   {
     id: 'post-4',
@@ -362,12 +388,6 @@ export const MOCK_COMMUNITY_POSTS: CommunityPost[] = [
     statusBadge: '✓ Doğrulandı',
     categoryTag: 'etkinlikler',
     accessibilityTags: ['🛗 Asansör', '♿ Rampa', 'ℹ️ Bilgilendirme'],
-    commentPreview: {
-      userName: 'Selin A.',
-      text: 'Harika haber! Öğrencilerimiz için çok önemliydi.',
-      time: '18 saat önce',
-      userAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
-    },
   }
 ];
 

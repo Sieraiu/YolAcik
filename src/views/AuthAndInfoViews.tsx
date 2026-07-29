@@ -298,11 +298,17 @@ interface CustomImageSlotProps {
 
 export const CustomImageSlot: React.FC<CustomImageSlotProps> = ({ slideIndex }) => {
   const [imageUrl, setImageUrl] = useState<string>(() => {
-    return localStorage.getItem(`yolacik_custom_image_${slideIndex}`) || '';
+    return (
+      localStorage.getItem(`yolacik_custom_image_${slideIndex}`) ||
+      localStorage.getItem('yolacik_custom_image_0') ||
+      ''
+    );
   });
 
   React.useEffect(() => {
-    const saved = localStorage.getItem(`yolacik_custom_image_${slideIndex}`);
+    const saved =
+      localStorage.getItem(`yolacik_custom_image_${slideIndex}`) ||
+      localStorage.getItem('yolacik_custom_image_0');
     setImageUrl(saved || '');
   }, [slideIndex]);
 
@@ -710,7 +716,7 @@ export const RegisterView: React.FC<{ onRegisterSuccess: () => void; onGoLogin: 
 /* Settings & Notifications                                                   */
 /* -------------------------------------------------------------------------- */
 
-export const SettingsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const SettingsView: React.FC<{ onBack: () => void; onOpenGoogleForms?: () => void }> = ({ onBack, onOpenGoogleForms }) => {
   return (
     <div className="bg-[#FAFAFA] min-h-screen max-w-md mx-auto space-y-4 pb-20">
       <div className="bg-white px-4 py-3 border-b border-gray-100 flex items-center justify-between sticky top-0 z-30">
@@ -722,6 +728,21 @@ export const SettingsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </div>
 
       <div className="p-4 space-y-4">
+        {onOpenGoogleForms && (
+          <div className="p-4 bg-white rounded-2xl border border-teal-200 space-y-2">
+            <h3 className="font-bold text-xs text-gray-800 uppercase tracking-wider">Entegrasyonlar</h3>
+            <button
+              onClick={onOpenGoogleForms}
+              className="w-full py-2.5 px-3 bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 rounded-xl font-bold text-xs flex items-center justify-between transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                📋 Google Formlar Yöneticisi
+              </span>
+              <span className="text-[10px] bg-teal-700 text-white px-2 py-0.5 rounded-full">Yönet</span>
+            </button>
+          </div>
+        )}
+
         <div className="p-4 bg-white rounded-2xl border border-gray-100 space-y-3">
           <h3 className="font-bold text-xs text-gray-800 uppercase tracking-wider">Bildirimler</h3>
           <label className="flex items-center justify-between text-xs font-bold text-gray-700">

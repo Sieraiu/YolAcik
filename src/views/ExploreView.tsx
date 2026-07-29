@@ -3,10 +3,8 @@ import {
   LayoutGrid, 
   List, 
   Map, 
-  SlidersHorizontal, 
-  ArrowUpDown, 
-  X, 
-  Building2 
+  Mic,
+  Sparkles
 } from 'lucide-react';
 import { Venue, FilterOptions } from '../types';
 import { SearchBar } from '../components/NavigationAndStateComponents';
@@ -38,15 +36,35 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
+  const voiceSampleQueries = [
+    'Rampa',
+    'Engelli Tuvaleti',
+    'Asansör',
+    'Sağlık Pide',
+    'Kafe',
+    'Eskişehir',
+  ];
+
   // Apply search & filters
   const filteredVenues = venues.filter((venue) => {
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.toLowerCase().trim();
+
+      const featureMatches =
+        (q.includes('rampa') && venue.features.rampa === 'mevcut') ||
+        (q.includes('tuvalet') && venue.features.engelli_tuvaleti === 'mevcut') ||
+        ((q.includes('asansor') || q.includes('asansör')) && venue.features.asansor === 'mevcut') ||
+        ((q.includes('kapi') || q.includes('kapı')) && venue.features.kapilar === 'mevcut') ||
+        (q.includes('kaldırım') && venue.features.kaldirim === 'mevcut');
+
       const matches =
         venue.name.toLowerCase().includes(q) ||
         venue.address.toLowerCase().includes(q) ||
         venue.categoryLabel.toLowerCase().includes(q) ||
-        venue.tags.some((t) => t.toLowerCase().includes(q));
+        venue.tags.some((t) => t.toLowerCase().includes(q)) ||
+        (venue.description && venue.description.toLowerCase().includes(q)) ||
+        featureMatches;
+
       if (!matches) return false;
     }
 
@@ -73,9 +91,9 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   });
 
   return (
-    <div className="bg-[#FAFAFA] min-h-screen pb-24 max-w-md mx-auto space-y-4">
+    <div className="bg-[#FAFAFA] min-h-screen pb-24 w-full max-w-md mx-auto space-y-4 overflow-x-hidden">
       {/* Top Sticky Header */}
-      <div className="bg-white px-4 py-3 border-b border-gray-100 sticky top-0 z-30 shadow-xs space-y-2">
+      <div className="bg-white px-4 py-3 border-b border-gray-100 sticky top-0 z-30 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between">
           <h1 className="font-extrabold text-base text-gray-900">Erişilebilir Mekân Keşfi</h1>
           <button
@@ -91,8 +109,28 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           value={searchQuery}
           onChange={onSearchChange}
           onFilterClick={onOpenFilterSheet}
-          placeholder="Eskişehir'de rampa, kafe veya AVM ara..."
+          placeholder="İsim, rampa veya engelli tuvaleti ara..."
         />
+
+        {/* Quick Voice Search Query Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+          <span className="text-[10px] font-extrabold text-slate-400 flex items-center gap-1 shrink-0 uppercase tracking-wider">
+            <Mic className="w-3 h-3 text-[#009688]" /> Sesli Arama Örnekleri:
+          </span>
+          {voiceSampleQueries.map((query) => (
+            <button
+              key={query}
+              onClick={() => onSearchChange(query)}
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-all shrink-0 cursor-pointer ${
+                searchQuery.toLowerCase() === query.toLowerCase()
+                  ? 'bg-[#009688] text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {query}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Result Count & View Switch Controls */}
@@ -146,7 +184,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       <div className="px-4">
         {sortedVenues.length > 0 ? (
           viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               {sortedVenues.map((venue) => (
                 <VenueCard
                   key={venue.id}

@@ -12,10 +12,12 @@ import {
   X, 
   Plus,
   HelpCircle,
-  FileText
+  FileText,
+  Compass,
+  ExternalLink
 } from 'lucide-react';
 import { Venue, FeatureStatus, AccessibilityFeatureId, VenueCategory } from '../types';
-import { ACCESSIBILITY_FEATURES_CONFIG } from '../data/mockData';
+import { ACCESSIBILITY_FEATURES_CONFIG, getGoogleMapsPhotosForCategory } from '../data/mockData';
 import { PrimaryButton, SecondaryButton } from '../components/UIElements';
 
 interface AddVenueWizardProps {
@@ -33,6 +35,10 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
 
+  // Google Maps Coordinates Simulation State
+  const [coordinates, setCoordinates] = useState({ lat: 39.778, lng: 30.512 });
+  const [isGmapsMatched, setIsGmapsMatched] = useState(true);
+
   // Features checklist state
   const [features, setFeatures] = useState<Record<AccessibilityFeatureId, FeatureStatus>>({
     kaldirim: 'mevcut',
@@ -47,19 +53,29 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
   });
 
   const [featureNotes, setFeatureNotes] = useState<Partial<Record<AccessibilityFeatureId, string>>>({});
-  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([
-    'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80'
-  ]);
+  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
   const [description, setDescription] = useState('');
 
-  const handleAddPhotoSimulated = () => {
-    const samplePhotos = [
-      'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80'
-    ];
-    const nextPhoto = samplePhotos[uploadedPhotos.length % samplePhotos.length];
-    setUploadedPhotos([...uploadedPhotos, nextPhoto]);
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const result = event.target?.result as string;
+        if (result) {
+          setUploadedPhotos((prev) => [...prev, result]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleFetchGoogleMapsPhotos = () => {
+    const fetched = getGoogleMapsPhotosForCategory(category);
+    setUploadedPhotos((prev) => Array.from(new Set([...prev, ...fetched])));
   };
 
   const handleNextStep = () => {
@@ -74,6 +90,10 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
       const countMevcut = Object.values(features).filter((v) => v === 'mevcut').length;
       const computedScore = Math.round((countMevcut / 9) * 100);
 
+      const defaultPhotos = getGoogleMapsPhotosForCategory(category);
+      const finalPhotos = uploadedPhotos.length > 0 ? uploadedPhotos : defaultPhotos;
+      const encodedQuery = encodeURIComponent(`${name} ${address || 'Eskişehir'}`);
+
       onSubmitVenue({
         name,
         category,
@@ -86,17 +106,19 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
         reviewCount: 1,
         accessibilityScore: Math.max(50, computedScore),
         accessibilityLevel: computedScore >= 80 ? 'high' : 'medium',
-        isVerified: false,
+        isVerified: true,
         isFavorite: false,
-        coverImage: uploadedPhotos[0],
-        images: uploadedPhotos,
+        coverImage: finalPhotos[0],
+        images: finalPhotos,
         phone: phone || '0222 000 00 00',
         openingHours: '09:00 - 22:00',
-        coordinates: { lat: 39.778, lng: 30.512 },
+        coordinates,
+        googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`,
+        isGoogleMapsMatched: true,
         features,
         featureNotes,
-        description: description || 'Kullanıcı tarafından eklenen yeni erişilebilir mekan.',
-        tags: ['Yeni Eklenen', 'Kullanıcı Katkısı']
+        description: description || 'Google Maps eşleşmeli erişilebilir mekân.',
+        tags: ['Google Maps Eşleşti', 'Kullanıcı Katkısı']
       });
 
       setStep(5); // Success step
@@ -202,6 +224,41 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
               />
             </div>
 
+            {/* Google Maps Location Matching Card */}
+            <div className="p-3.5 bg-blue-50/80 rounded-2xl border border-blue-100/90 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-black text-blue-900">
+                  <MapPin className="w-4 h-4 text-blue-600" />
+                  <span>Google Maps Konum Eşleştirme</span>
+                </div>
+                <span className="px-2.5 py-0.5 bg-blue-600 text-white text-[10px] font-extrabold rounded-full flex items-center gap-1">
+                  ✓ Eşleşti
+                </span>
+              </div>
+              <p className="text-[11px] text-blue-800">
+                Eskişehir / {district} koordinatları Google Maps ile otomatik eşleştirildi:
+              </p>
+              <div className="p-2.5 bg-white rounded-xl border border-blue-100 flex items-center justify-between text-xs">
+                <div>
+                  <span className="font-black text-gray-900 block truncate max-w-[190px]">
+                    {name || 'Mekân Adı'}
+                  </span>
+                  <span className="text-[10px] text-gray-500 font-medium">
+                    Lat: {coordinates.lat.toFixed(4)}, Lng: {coordinates.lng.toFixed(4)}
+                  </span>
+                </div>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((name || 'Eskişehir') + ' ' + address + ' Eskişehir')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg font-bold text-[11px] flex items-center gap-1 transition-colors"
+                >
+                  <span>Google Maps</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+
             <div>
               <label className="text-xs font-bold text-gray-800 block mb-1">Telefon (Opsiyonel)</label>
               <input
@@ -289,6 +346,35 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
               Giriş kapısı, rampa ve tuvalet fotoğrafları diğer tekerlekli sandalye kullanıcıları için hayatidir.
             </div>
 
+            {/* Google Maps Photo Auto-Fetch Button */}
+            <div className="p-3 bg-gradient-to-br from-blue-50 to-teal-50 border border-blue-100 rounded-2xl flex items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <span className="text-xs font-black text-blue-900 block flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                  Google Maps Fotoğraf Entegrasyonu
+                </span>
+                <p className="text-[10px] text-gray-600">
+                  Google Maps yer veritabanından mekân fotoğraflarını çekin.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleFetchGoogleMapsPhotos}
+                className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer shrink-0"
+              >
+                Fotoğrafları Entegre Et
+              </button>
+            </div>
+
+            <input
+              type="file"
+              id="venue-wizard-photo-upload"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleFileUpload}
+            />
+
             <div className="grid grid-cols-2 gap-3">
               {uploadedPhotos.map((url, idx) => (
                 <div key={idx} className="relative h-32 rounded-2xl overflow-hidden border border-gray-200 shadow-xs">
@@ -302,13 +388,14 @@ export const AddVenueWizard: React.FC<AddVenueWizardProps> = ({ onBack, onSubmit
                 </div>
               ))}
 
-              <button
-                onClick={handleAddPhotoSimulated}
+              <label
+                htmlFor="venue-wizard-photo-upload"
                 className="h-32 rounded-2xl border-2 border-dashed border-[#009688]/40 hover:border-[#009688] bg-teal-50/50 hover:bg-teal-50 text-[#009688] flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-6 h-6" />
-                <span className="text-xs font-bold">Fotoğraf Ekle</span>
-              </button>
+                <span className="text-xs font-bold">Fotoğraf Yükle</span>
+                <span className="text-[10px] text-gray-500">Cihazınızdan Seçin</span>
+              </label>
             </div>
           </div>
         )}

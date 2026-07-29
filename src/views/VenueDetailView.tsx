@@ -51,6 +51,29 @@ export const VenueDetailView: React.FC<VenueDetailViewProps> = ({
   // Review Form State
   const [newReviewText, setNewReviewText] = useState('');
   const [newRating, setNewRating] = useState(5);
+  const [galleryImages, setGalleryImages] = useState<string[]>(venue.images || []);
+
+  React.useEffect(() => {
+    setGalleryImages(venue.images || []);
+  }, [venue.images]);
+
+  const handleAddGalleryImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const result = event.target?.result as string;
+        if (result) {
+          setGalleryImages((prev) => [...prev, result]);
+          venue.images = [...(venue.images || []), result];
+          showToast('Fotoğraf başarıyla eklendi!');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -146,7 +169,7 @@ export const VenueDetailView: React.FC<VenueDetailViewProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
 
         {/* Category & Verified Tag */}
-        <div className="absolute top-4 left-4 flex items-center gap-2">
+        <div className="absolute top-4 left-4 flex flex-wrap items-center gap-1.5">
           <span className="px-3 py-1 bg-white/90 backdrop-blur-md text-gray-900 font-extrabold text-xs rounded-full">
             {venue.categoryLabel}
           </span>
@@ -212,13 +235,23 @@ export const VenueDetailView: React.FC<VenueDetailViewProps> = ({
 
         {/* Quick Contact & Directions Action Buttons */}
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <PrimaryButton
-            icon={<Navigation className="w-4 h-4" />}
-            onClick={() => alert(`${venue.name} için harita yol tarifi açılıyor...`)}
-            size="md"
+          <a
+            href={
+              venue.googleMapsUrl ||
+              `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name} ${venue.address}`)}`
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full"
           >
-            Yol Tarifi Al
-          </PrimaryButton>
+            <PrimaryButton
+              icon={<Navigation className="w-4 h-4" />}
+              fullWidth
+              size="md"
+            >
+              Yol Tarifi Al
+            </PrimaryButton>
+          </a>
           <SecondaryButton
             icon={<Phone className="w-4 h-4" />}
             onClick={() => alert(`Aralıyor: ${venue.phone}`)}
@@ -299,9 +332,14 @@ export const VenueDetailView: React.FC<VenueDetailViewProps> = ({
 
             {/* Address & Hours Detail */}
             <div className="p-4 bg-white rounded-2xl border border-gray-100 shadow-xs space-y-3">
-              <h3 className="text-xs font-extrabold text-gray-900 uppercase tracking-wider">
-                Çalışma Saatleri & Adres
-              </h3>
+              <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                <h3 className="text-xs font-extrabold text-gray-900 uppercase tracking-wider">
+                  Çalışma Saatleri & Konum
+                </h3>
+                <span className="px-2 py-0.5 bg-teal-50 text-teal-700 text-[10px] font-extrabold rounded-md flex items-center gap-1">
+                  📍 Harita Konumu
+                </span>
+              </div>
               <div className="space-y-2 text-xs text-gray-600">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#009688]" />
@@ -310,6 +348,22 @@ export const VenueDetailView: React.FC<VenueDetailViewProps> = ({
                 <div className="flex items-start gap-2">
                   <MapPin className="w-4 h-4 text-[#009688] mt-0.5" />
                   <span>Adres: <strong className="text-gray-800">{venue.address}</strong></span>
+                </div>
+                <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                  <span className="text-gray-500 font-medium">
+                    Koordinat: {venue.coordinates.lat.toFixed(4)}, {venue.coordinates.lng.toFixed(4)}
+                  </span>
+                  <a
+                    href={
+                      venue.googleMapsUrl ||
+                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name} ${venue.address}`)}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 font-bold hover:underline"
+                  >
+                    Google Maps'te Aç ↗
+                  </a>
                 </div>
               </div>
             </div>
@@ -359,15 +413,34 @@ export const VenueDetailView: React.FC<VenueDetailViewProps> = ({
         )}
 
         {activeTab === 'gallery' && (
-          <div className="grid grid-cols-2 gap-2">
-            {venue.images.map((img, idx) => (
-              <img
-                key={idx}
-                src={img}
-                alt={`${venue.name} fotoğraf ${idx + 1}`}
-                className="w-full h-36 rounded-2xl object-cover border border-gray-100 shadow-xs"
-              />
-            ))}
+          <div className="space-y-3">
+            <input
+              type="file"
+              id={`venue-detail-gallery-upload-${venue.id}`}
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleAddGalleryImage}
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              {galleryImages.map((img, idx) => (
+                <img
+                  key={idx}
+                  src={img}
+                  alt={`${venue.name} fotoğraf ${idx + 1}`}
+                  className="w-full h-36 rounded-2xl object-cover border border-gray-100 shadow-xs"
+                />
+              ))}
+
+              <label
+                htmlFor={`venue-detail-gallery-upload-${venue.id}`}
+                className="h-36 rounded-2xl border-2 border-dashed border-[#009688]/40 hover:border-[#009688] bg-teal-50/50 hover:bg-teal-50 text-[#009688] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+              >
+                <Edit3 className="w-5 h-5" />
+                <span className="text-xs font-bold">Fotoğraf Ekle</span>
+                <span className="text-[10px] text-gray-500">Cihazından yükle</span>
+              </label>
+            </div>
           </div>
         )}
 
